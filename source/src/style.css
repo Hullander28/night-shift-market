@@ -539,13 +539,13 @@ h1 {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: max(100%, 44px);
-  height: max(100%, 48px);
+  width: 100%;
+  height: max(100%, 36px);
   transform: translate(-50%, -50%);
 }
 
 .shelf-slot.filled {
-  border-color: transparent;
+  border: 0;
   background: transparent;
   box-shadow: none;
   pointer-events: none;
@@ -586,6 +586,8 @@ h1 {
 }
 
 .shelf-slot.filled .food-art {
+  object-fit: contain;
+  object-position: center bottom;
   filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.35));
 }
 
@@ -816,6 +818,78 @@ html.rotated-landscape #app {
 html.short-game {
   --hud-h: 48px;
   --nav-h: 52px;
+}
+
+html.short-game.stocking-compact {
+  --hud-h: 28px;
+  --nav-h: 32px;
+}
+
+html.short-game.stocking-compact .hud {
+  padding-top: 0;
+  gap: 6px;
+}
+
+html.short-game.stocking-compact .hud-label {
+  font-size: 0.58rem;
+}
+
+html.short-game.stocking-compact .hud-stat strong {
+  font-size: 0.82rem;
+}
+
+html.short-game.stocking-compact .icon-btn {
+  min-width: 52px;
+  min-height: 28px;
+}
+
+html.short-game.stocking-compact .station-nav {
+  gap: 6px;
+  padding: 3px 8px calc(3px + var(--safe-bottom));
+}
+
+html.short-game.stocking-compact .station-btn {
+  min-height: 26px;
+}
+
+html.short-game.stocking-compact .stage.stocking-dock .scene {
+  bottom: 40px;
+}
+
+html.short-game .stage.stocking-dock .scene {
+  bottom: 74px;
+}
+
+html.short-game .shelf-slot::after {
+  width: calc(100% + 2px);
+  height: max(100%, 40px);
+}
+
+html.short-game .stage.stocking-dock .crate-tray {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 74px;
+  max-height: 74px;
+  padding: 4px 8px;
+  border-left: 0;
+  border-right: 0;
+  border-bottom: 0;
+  background: rgba(10, 12, 14, 0.92);
+  z-index: 4;
+}
+
+html.short-game.stocking-compact .stage.stocking-dock .crate-tray {
+  height: 40px;
+  max-height: 40px;
+  padding: 1px 8px;
+}
+
+html.short-game.stocking-compact .stock-box {
+  width: 32px;
+  height: 36px;
+  min-width: 30px;
+  min-height: 34px;
 }
 
 html.short-game .crate-tray {

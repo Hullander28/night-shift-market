@@ -74,87 +74,87 @@ function isShortGame() {
 const SLOT_CATALOG = [
   {
     id: "r2a",
-    x: 616 / 1280,
-    y: 256 / 720,
-    w: 37 / 1280,
-    h: 70 / 720,
+    x: 601 / 1280,
+    y: 252 / 720,
+    w: 54 / 1280,
+    h: 78 / 720,
     color: "blue",
-    fillX: 616 / 1280,
-    fillY: 256 / 720,
-    fillW: 37 / 1280,
-    fillH: 70 / 720,
+    fillX: 608 / 1280,
+    fillY: 257 / 720,
+    fillW: 40 / 1280,
+    fillH: 71 / 720,
   },
   {
     id: "r2b",
-    x: 995 / 1280,
-    y: 256 / 720,
-    w: 70 / 1280,
-    h: 70 / 720,
+    x: 988 / 1280,
+    y: 252 / 720,
+    w: 96 / 1280,
+    h: 78 / 720,
     color: "yellow",
-    fillX: 996 / 1280,
-    fillY: 257 / 720,
-    fillW: 52 / 1280,
-    fillH: 70 / 720,
+    fillX: 1014 / 1280,
+    fillY: 256 / 720,
+    fillW: 44 / 1280,
+    fillH: 72 / 720,
   },
   {
     id: "r3a",
-    x: 402 / 1280,
-    y: 368 / 720,
-    w: 40 / 1280,
-    h: 72 / 720,
+    x: 390 / 1280,
+    y: 358 / 720,
+    w: 46 / 1280,
+    h: 86 / 720,
     color: "yellow",
-    fillX: 401 / 1280,
-    fillY: 368 / 720,
-    fillW: 42 / 1280,
-    fillH: 72 / 720,
+    fillX: 392 / 1280,
+    fillY: 363 / 720,
+    fillW: 48 / 1280,
+    fillH: 80 / 720,
   },
   {
     id: "r3a2",
-    x: 444 / 1280,
-    y: 368 / 720,
-    w: 40 / 1280,
-    h: 72 / 720,
+    x: 440 / 1280,
+    y: 358 / 720,
+    w: 46 / 1280,
+    h: 86 / 720,
     color: "blue",
-    fillX: 443 / 1280,
-    fillY: 368 / 720,
-    fillW: 42 / 1280,
-    fillH: 72 / 720,
+    fillX: 444 / 1280,
+    fillY: 364 / 720,
+    fillW: 43 / 1280,
+    fillH: 79 / 720,
   },
   {
     id: "r3b",
-    x: 977 / 1280,
-    y: 368 / 720,
-    w: 32 / 1280,
-    h: 72 / 720,
+    x: 966 / 1280,
+    y: 358 / 720,
+    w: 48 / 1280,
+    h: 86 / 720,
     color: "red",
-    fillX: 977 / 1280,
-    fillY: 368 / 720,
-    fillW: 32 / 1280,
-    fillH: 72 / 720,
+    fillX: 967 / 1280,
+    fillY: 363 / 720,
+    fillW: 48 / 1280,
+    fillH: 80 / 720,
   },
   {
     id: "r4a",
-    x: 881 / 1280,
-    y: 480 / 720,
-    w: 43 / 1280,
-    h: 76 / 720,
+    x: 878 / 1280,
+    y: 476 / 720,
+    w: 46 / 1280,
+    h: 86 / 720,
     color: "blue",
-    fillX: 880 / 1280,
-    fillY: 480 / 720,
-    fillW: 44 / 1280,
-    fillH: 76 / 720,
+    fillX: 878 / 1280,
+    fillY: 478 / 720,
+    fillW: 45 / 1280,
+    fillH: 83 / 720,
   },
   {
     id: "r4a2",
     x: 926 / 1280,
-    y: 480 / 720,
-    w: 42 / 1280,
-    h: 76 / 720,
+    y: 484 / 720,
+    w: 58 / 1280,
+    h: 78 / 720,
     color: "green",
-    fillX: 925 / 1280,
-    fillY: 480 / 720,
-    fillW: 44 / 1280,
-    fillH: 76 / 720,
+    fillX: 923 / 1280,
+    fillY: 503 / 720,
+    fillW: 64 / 1280,
+    fillH: 58 / 720,
   },
 ];
 
@@ -642,6 +642,30 @@ export class NightShiftGame {
     const scene = this.els.scene;
     const cw = scene.clientWidth || 1;
     const ch = scene.clientHeight || 1;
+    if (this.state.station === "aisle" && isShortGame()) {
+      const scale = cw / IMG_W;
+      const dw = IMG_W * scale;
+      const dh = IMG_H * scale;
+      const frameTop = 138 / IMG_H;
+      const frameBot = 578 / IMG_H;
+      const mustTop = 146 / IMG_H;
+      const mustBot = 566 / IMG_H;
+      const frameH = (frameBot - frameTop) * dh;
+      const mustH = (mustBot - mustTop) * dh;
+      let oy;
+      if (ch >= frameH) oy = (ch - frameH) / 2 - frameTop * dh;
+      else if (ch >= mustH) oy = (ch - mustH) / 2 - mustTop * dh;
+      else oy = -mustTop * dh;
+      return {
+        scale,
+        ox: (cw - dw) / 2,
+        oy,
+        dw,
+        dh,
+        cw,
+        ch,
+      };
+    }
     const scale = Math.max(cw / IMG_W, ch / IMG_H);
     const dw = IMG_W * scale;
     const dh = IMG_H * scale;
@@ -655,7 +679,7 @@ export class NightShiftGame {
       posY = isShortGame() ? 0.94 : 0.72;
     } else {
       posX = 0.5;
-      posY = isShortGame() ? 0.64 : 0.56;
+      posY = 0.56;
     }
     return {
       scale,
@@ -666,6 +690,12 @@ export class NightShiftGame {
       cw,
       ch,
     };
+  }
+
+  syncStockDock() {
+    const dock = this.state.station === "aisle" && isShortGame() && this.state.screen === "game";
+    this.els.stage.classList.toggle("stocking-dock", dock);
+    document.documentElement.classList.toggle("stocking-compact", dock);
   }
 
   visibleNormRect() {
@@ -688,6 +718,7 @@ export class NightShiftGame {
 
   layout() {
     applyGameOrientation();
+    this.syncStockDock();
     if (this.state.screen === "game") this.renderStation();
     this.resizeCanvas();
   }
@@ -706,15 +737,19 @@ export class NightShiftGame {
   }
 
   renderStation() {
+    this.syncStockDock();
     this.els.layer.innerHTML = "";
     this.els.work.innerHTML = "";
+    this.els.stage.querySelectorAll(".crate-tray").forEach((tray) => tray.remove());
     this.mopEl = null;
     this.resizeCanvas();
     const map = this.coverMap();
-    this.els.bg.style.objectFit = "cover";
-    const posX = map.cw === map.dw ? 50 : (map.ox / (map.cw - map.dw)) * 100;
-    const posY = map.ch === map.dh ? 50 : (map.oy / (map.ch - map.dh)) * 100;
-    this.els.bg.style.objectPosition = `${posX}% ${posY}%`;
+    this.els.bg.style.objectFit = "fill";
+    this.els.bg.style.inset = "auto";
+    this.els.bg.style.left = `${map.ox}px`;
+    this.els.bg.style.top = `${map.oy}px`;
+    this.els.bg.style.width = `${map.dw}px`;
+    this.els.bg.style.height = `${map.dh}px`;
 
     if (this.state.station === "checkout") this.renderCheckout(map);
     if (this.state.station === "aisle") this.renderAisle(map);
@@ -844,7 +879,8 @@ export class NightShiftGame {
       el.setAttribute("aria-label", STOCK_BY_COLOR[box.color].name);
       tray.appendChild(el);
     });
-    this.els.layer.appendChild(tray);
+    if (isShortGame()) this.els.stage.appendChild(tray);
+    else this.els.layer.appendChild(tray);
 
     this.els.work.innerHTML = `
       <p>Place each grocery in the matching gap. ${empty} left. Tap an item, then a gap.</p>
