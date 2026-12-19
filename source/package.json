@@ -1,0 +1,15 @@
+{
+  "name": "night-shift-market",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0 --port 4173",
+    "build": "vite build",
+    "preview": "vite preview --host 0.0.0.0 --port 4173"
+  },
+  "devDependencies": {
+    "playwright": "^1.66.1",
+    "vite": "^6.3.5"
+  }
+}
