@@ -9,7 +9,25 @@ const ASSETS = {
   scareCheckout: `${ASSET_ROOT}scare_checkout.png`,
   scareAisle: `${ASSET_ROOT}scare_aisle.png`,
   scareCleanup: `${ASSET_ROOT}scare_cleanup.png`,
+  mopHands: `${ASSET_ROOT}mop_hands.png`,
 };
+
+const FOOD_IDS = ["milk", "cereal", "soup", "bread", "jam", "bottle", "produce"];
+
+const STOCK_BY_COLOR = {
+  blue: { id: "milk", name: "Milk" },
+  yellow: { id: "cereal", name: "Cereal" },
+  red: { id: "soup", name: "Soup" },
+  green: { id: "produce", name: "Apples" },
+};
+
+function foodSrc(id) {
+  return `${ASSET_ROOT}food_${id}.png`;
+}
+
+function foodMarkup(id) {
+  return `<img class="food-art" src="${foodSrc(id)}" alt="" draggable="false" />`;
+}
 
 const SCARE_FOR = {
   checkout: ASSETS.scareCheckout,
@@ -23,9 +41,35 @@ const PRODUCTS = [
   { id: "soup", name: "Soup", price: 1.89 },
   { id: "bread", name: "Bread", price: 2.79 },
   { id: "jam", name: "Jam", price: 3.59 },
+  { id: "bottle", name: "Juice", price: 2.49 },
+  { id: "produce", name: "Apples", price: 2.19 },
 ];
 
 const CUSTOMERS = ["Rin", "Omar", "June", "Pax", "Nell", "Ivo", "Sable", "Theo"];
+
+function gameViewport() {
+  const rotated = window.innerHeight > window.innerWidth;
+  return {
+    rotated,
+    width: rotated ? window.innerHeight : window.innerWidth,
+    height: rotated ? window.innerWidth : window.innerHeight,
+  };
+}
+
+function applyGameOrientation() {
+  const view = gameViewport();
+  const root = document.documentElement;
+  root.classList.toggle("rotated-landscape", view.rotated);
+  root.classList.toggle("short-game", view.height <= 460);
+  root.style.setProperty("--game-w", `${view.width}px`);
+  root.style.setProperty("--game-h", `${view.height}px`);
+  root.style.setProperty("--view-w", `${window.innerWidth}px`);
+}
+
+function isShortGame() {
+  const view = gameViewport();
+  return view.height <= 460 && view.width > view.height;
+}
 
 const SLOT_CATALOG = [
   {
@@ -114,90 +158,12 @@ const SLOT_CATALOG = [
   },
 ];
 
-const SCANNER_GLASS = [
-  [707 / 1280, 451 / 720],
-  [845 / 1280, 446 / 720],
-  [845 / 1280, 497 / 720],
-  [754 / 1280, 501 / 720],
-];
 const SCANNER = {
   x: 692 / 1280,
   y: 432 / 720,
   w: 168 / 1280,
   h: 76 / 720,
 };
-
-const GROCERY_SVG = {
-  milk: `<svg viewBox="0 0 72 92" aria-hidden="true">
-    <polygon points="20,18 46,12 58,22 32,28" fill="#e7f1f8"/>
-    <polygon points="46,12 62,22 62,80 46,86" fill="#9bb4c8"/>
-    <polygon points="12,26 46,20 46,86 12,90" fill="#f8fbfe"/>
-    <polygon points="16,8 42,4 46,12 20,18" fill="#f3f8fc"/>
-    <polygon points="42,4 54,12 46,12" fill="#d5e3ee"/>
-    <polygon points="18,38 42,34 42,60 18,64" fill="#2f74c0"/>
-    <polygon points="22,44 38,42 38,50 22,52" fill="#f4f8fc"/>
-    <polygon points="20,68 40,65 40,78 20,80" fill="#d7e6f4"/>
-    <polygon points="12,26 18,24 18,88 12,90" fill="#e4eef6"/>
-  </svg>`,
-  cereal: `<svg viewBox="0 0 72 92" aria-hidden="true">
-    <polygon points="16,14 48,8 60,18 28,24" fill="#f6d36a"/>
-    <polygon points="48,8 64,18 64,82 48,88" fill="#b07818"/>
-    <polygon points="8,22 48,16 48,88 8,92" fill="#e09a22"/>
-    <polygon points="14,32 42,28 42,56 14,60" fill="#f8e7b0"/>
-    <polygon points="18,38 38,36 38,50 18,52" fill="#d4542c"/>
-    <polygon points="16,66 42,63 42,80 16,83" fill="#c9841d"/>
-    <polygon points="8,22 14,20 14,90 8,92" fill="#f0b43a"/>
-  </svg>`,
-  soup: `<svg viewBox="0 0 72 92" aria-hidden="true">
-    <ellipse cx="36" cy="22" rx="22" ry="10" fill="#d5dde4"/>
-    <ellipse cx="36" cy="20" rx="16" ry="6" fill="#f7f9fb"/>
-    <path d="M14 22 v44 c0 11 10 18 22 18 s22-7 22-18 v-44" fill="#c93a30"/>
-    <path d="M50 24 v42 c0 8-6 14-14 16 v-62 c7 1 14 2 14 4z" fill="#8d221c"/>
-    <path d="M14 22 c0 6 10 11 22 11 s22-5 22-11" fill="#e25548"/>
-    <rect x="20" y="38" width="32" height="24" rx="2" fill="#f4e4b4"/>
-    <rect x="24" y="44" width="24" height="4" fill="#c93a30"/>
-    <rect x="26" y="52" width="20" height="3" fill="#c93a30"/>
-    <ellipse cx="36" cy="68" rx="22" ry="8" fill="#a82e26"/>
-    <ellipse cx="36" cy="70" rx="18" ry="5" fill="#8d221c"/>
-  </svg>`,
-  bread: `<svg viewBox="0 0 72 92" aria-hidden="true">
-    <polygon points="10,34 48,26 64,36 26,44" fill="#f0d09a"/>
-    <polygon points="48,26 66,36 66,78 48,84" fill="#c4893d"/>
-    <polygon points="8,42 48,34 48,84 8,88" fill="#e2b56a"/>
-    <polygon points="12,30 50,22 48,26 10,34" fill="#f6e0b4"/>
-    <path d="M16 50 h26 M16 60 h26 M16 70 h26" stroke="#c4893d" stroke-width="2"/>
-    <polygon points="14,46 40,42 40,50 14,54" fill="#f3d7a0"/>
-    <polygon points="8,42 14,40 14,86 8,88" fill="#efc888"/>
-    <polygon points="50,70 64,64 66,78 52,82" fill="#a56c2c"/>
-  </svg>`,
-  jam: `<svg viewBox="0 0 72 92" aria-hidden="true">
-    <rect x="24" y="10" width="24" height="10" rx="2" fill="#d8c27a"/>
-    <rect x="26" y="18" width="20" height="8" fill="#c4b06a"/>
-    <path d="M18 28 h36 v38 c0 10-8 14-18 14 s-18-4-18-14z" fill="#8d3d78"/>
-    <path d="M46 30 h8 v36 c0 8-4 12-10 13 v-49z" fill="#5a214c"/>
-    <rect x="24" y="44" width="24" height="16" rx="2" fill="#f0d7ea"/>
-  </svg>`,
-};
-
-const CARTON_COLORS = {
-  red: { front: "#c4473c", top: "#e06a5c", side: "#8d2b24", edge: "#f08a7c" },
-  yellow: { front: "#d4b04a", top: "#ecd27a", side: "#a07d24", edge: "#f3dc96" },
-  blue: { front: "#4d78b8", top: "#7aa0d4", side: "#2d4f86", edge: "#9bb8e0" },
-  green: { front: "#5a9a4c", top: "#86c274", side: "#2f6a32", edge: "#a4d492" },
-};
-
-function cartonMarkup(color) {
-  const paint = CARTON_COLORS[color] || CARTON_COLORS.blue;
-  return `<svg class="carton box-${color}" viewBox="0 0 64 80" preserveAspectRatio="none" aria-hidden="true">
-    <polygon points="10,18 44,7 58,17 24,28" fill="${paint.top}"/>
-    <polygon points="44,7 60,17 60,72 44,80" fill="${paint.side}"/>
-    <polygon points="4,26 44,18 44,80 4,80" fill="${paint.front}"/>
-    <polygon points="4,26 11,24 11,80 4,80" fill="${paint.edge}"/>
-    <polygon points="44,18 60,17 60,28 44,30" fill="${paint.side}" opacity="0.55"/>
-    <rect x="15" y="38" width="20" height="16" rx="1" fill="#f4f0e6"/>
-    <rect x="17" y="42" width="16" height="3" fill="${paint.front}" opacity="0.35"/>
-  </svg>`;
-}
 
 function hashSeed(text) {
   let h = 2166136261;
@@ -333,8 +299,6 @@ export class NightShiftGame {
     this.holdScrub = 0;
     this.mopEl = null;
     this.resizeObs = null;
-    this.aislePan = null;
-    this.panDrag = null;
   }
 
   freshState() {
@@ -359,8 +323,12 @@ export class NightShiftGame {
       nextMessIn: 6,
       nextRestockIn: 2,
       scareCooldown: 10,
+      nextScareIn: 16,
       lastFlickerAt: -99,
       scareActive: false,
+      scarePending: false,
+      scarePlan: null,
+      blackout: false,
       heartbeatUntil: 0,
       dimUntil: 0,
       flickerUntil: 0,
@@ -369,6 +337,7 @@ export class NightShiftGame {
   }
 
   async boot() {
+    applyGameOrientation();
     document.documentElement.style.setProperty("--title-art", `url("${ASSETS.checkout}")`);
     await this.preload();
     this.bindUi();
@@ -379,7 +348,10 @@ export class NightShiftGame {
   }
 
   preload() {
-    const entries = Object.entries(ASSETS);
+    const entries = [
+      ...Object.entries(ASSETS),
+      ...FOOD_IDS.map((id) => [`food_${id}`, foodSrc(id)]),
+    ];
     return Promise.all(
       entries.map(
         ([key, src]) =>
@@ -422,7 +394,13 @@ export class NightShiftGame {
       }
     });
 
-    window.addEventListener("resize", () => this.layout());
+    const relayout = () => this.layout();
+    window.addEventListener("resize", relayout);
+    window.addEventListener("orientationchange", () => {
+      relayout();
+      window.setTimeout(relayout, 250);
+    });
+    window.visualViewport?.addEventListener("resize", relayout);
     this.els.stage.addEventListener("pointerdown", (e) => this.onPointerDown(e));
     this.els.work.addEventListener("click", (e) => {
       const target = e.target.closest("[data-role]");
@@ -442,11 +420,12 @@ export class NightShiftGame {
       if (!target) return;
       const mess = this.state.messes.find((entry) => entry.id === target.dataset.id);
       if (!mess) return;
-      const rect = this.els.scene.getBoundingClientRect();
+      const rect = this.localRect(this.els.scene);
       const map = this.coverMap();
       const fake = {
         clientX: rect.left + map.ox + mess.x * map.dw,
         clientY: rect.top + map.oy + mess.y * map.dh,
+        local: true,
       };
       this.beginScrub(fake);
     });
@@ -468,7 +447,27 @@ export class NightShiftGame {
     this.els.end.classList.add("hidden");
   }
 
+  tryMobileFullscreen() {
+    const mobile = window.matchMedia("(pointer: coarse)").matches || Math.min(window.innerWidth, window.innerHeight) <= 520;
+    if (!mobile) return;
+    const root = document.documentElement;
+    const enter = async () => {
+      try {
+        if (!document.fullscreenElement && root.requestFullscreen) await root.requestFullscreen();
+      } catch {
+        // Play continues in the rotated landscape layout.
+      }
+      try {
+        await screen.orientation?.lock?.("landscape");
+      } catch {
+        // Rotation lock is optional; the CSS rotation covers locked phones.
+      }
+    };
+    enter();
+  }
+
   async clockIn(forceEndless) {
+    this.tryMobileFullscreen();
     const chosen = document.querySelector('input[name="scare-frequency"]:checked');
     this.state = this.freshState();
     this.state.scareFrequency = chosen ? chosen.value : "normal";
@@ -477,6 +476,7 @@ export class NightShiftGame {
     this.state.playing = true;
     this.state.screen = "game";
     this.state.scareCooldown = this.state.scareFrequency === "intense" ? rand(6, 11) : rand(12, 20);
+    this.scheduleNextScare();
     this.seedShift();
     await this.audio.unlock();
     this.els.title.classList.add("hidden");
@@ -500,6 +500,19 @@ export class NightShiftGame {
     if (!this.state.playing) return;
     const dt = Math.min(0.05, (ts - this.lastTs) / 1000);
     this.lastTs = ts;
+    if (this.state.scareActive) {
+      this.drawFx();
+      this.raf = requestAnimationFrame((next) => this.tick(next));
+      return;
+    }
+    if (this.state.scarePending) {
+      this.state.elapsed += dt;
+      this.updateScareSequence();
+      this.updateHud();
+      this.drawFx();
+      this.raf = requestAnimationFrame((next) => this.tick(next));
+      return;
+    }
     this.update(dt);
     this.raf = requestAnimationFrame((next) => this.tick(next));
   }
@@ -533,7 +546,8 @@ export class NightShiftGame {
       return;
     }
 
-    this.maybeIdleScare();
+    s.nextScareIn -= dt;
+    if (s.elapsed > 7 && s.nextScareIn <= 0) this.beginScareSequence("timer");
     this.updateHud();
     this.drawFx();
   }
@@ -576,7 +590,7 @@ export class NightShiftGame {
   }
 
   switchStation(station, fromPlayer) {
-    if (!this.state.playing || this.state.scareActive) return;
+    if (!this.state.playing || this.state.scareActive || this.state.scarePending) return;
     const changed = this.state.station !== station;
     this.state.station = station;
     document.querySelectorAll(".station-btn").forEach((btn) => {
@@ -586,7 +600,6 @@ export class NightShiftGame {
     this.els.bg.alt = `${station} station`;
     this.selectedItem = null;
     this.selectedBox = null;
-    this.aislePan = null;
     this.renderStation();
     if (fromPlayer && changed) {
       const sinceFlicker = this.state.elapsed - this.state.lastFlickerAt;
@@ -594,35 +607,55 @@ export class NightShiftGame {
     }
   }
 
+  toAppPoint(clientX, clientY) {
+    if (!gameViewport().rotated) return { x: clientX, y: clientY };
+    return { x: clientY, y: window.innerWidth - clientX };
+  }
+
+  localRect(el) {
+    const app = document.getElementById("app");
+    let x = 0;
+    let y = 0;
+    let node = el;
+    while (node && node !== app) {
+      x += node.offsetLeft;
+      y += node.offsetTop;
+      node = node.offsetParent;
+    }
+    return {
+      left: x,
+      top: y,
+      width: el.offsetWidth,
+      height: el.offsetHeight,
+      right: x + el.offsetWidth,
+      bottom: y + el.offsetHeight,
+    };
+  }
+
+  scenePoint(event) {
+    const point = event.local ? { x: event.clientX, y: event.clientY } : this.toAppPoint(event.clientX, event.clientY);
+    const rect = this.localRect(this.els.scene);
+    return { x: point.x - rect.left, y: point.y - rect.top, rect, point };
+  }
+
   coverMap() {
     const scene = this.els.scene;
     const cw = scene.clientWidth || 1;
     const ch = scene.clientHeight || 1;
-    const portrait = window.matchMedia("(max-aspect-ratio: 1/1)").matches;
     const scale = Math.max(cw / IMG_W, ch / IMG_H);
     const dw = IMG_W * scale;
     const dh = IMG_H * scale;
     let posX = 0.5;
     let posY = 0.5;
-    const visW = cw / dw;
     if (this.state.station === "checkout") {
-      posX = portrait ? this.posForCenter(0.58, visW) : 0.62;
-      posY = portrait ? 0.78 : 0.7;
+      posX = 0.62;
+      posY = 0.7;
     } else if (this.state.station === "cleanup") {
       posX = 0.5;
-      posY = portrait ? 0.82 : 0.72;
+      posY = isShortGame() ? 0.94 : 0.72;
     } else {
-      posX = portrait ? 0.56 : 0.5;
-      posY = portrait ? 0.5 : window.innerHeight <= 460 ? 0.64 : 0.56;
-      if (portrait) {
-        const open = this.emptySlots();
-        if (open.length) {
-          const left = Math.min(...open.map((slot) => slot.x));
-          const right = Math.max(...open.map((slot) => slot.x + slot.w));
-          posX = this.posForCenter((left + right) / 2, visW);
-        }
-      }
-      if (this.aislePan != null && portrait) posX = this.aislePan;
+      posX = 0.5;
+      posY = isShortGame() ? 0.64 : 0.56;
     }
     return {
       scale,
@@ -633,11 +666,6 @@ export class NightShiftGame {
       cw,
       ch,
     };
-  }
-
-  posForCenter(center, visW) {
-    if (visW >= 0.999) return 0.5;
-    return clamp((center - visW / 2) / (1 - visW), 0, 1);
   }
 
   visibleNormRect() {
@@ -659,18 +687,20 @@ export class NightShiftGame {
   }
 
   layout() {
+    applyGameOrientation();
     if (this.state.screen === "game") this.renderStation();
     this.resizeCanvas();
   }
 
   resizeCanvas() {
     const canvas = this.els.canvas;
-    const rect = this.els.scene.getBoundingClientRect();
+    const width = this.els.scene.clientWidth || 1;
+    const height = this.els.scene.clientHeight || 1;
     const dpr = Math.min(2, window.devicePixelRatio || 1);
-    canvas.width = Math.max(1, Math.floor(rect.width * dpr));
-    canvas.height = Math.max(1, Math.floor(rect.height * dpr));
-    canvas.style.width = `${rect.width}px`;
-    canvas.style.height = `${rect.height}px`;
+    canvas.width = Math.max(1, Math.floor(width * dpr));
+    canvas.height = Math.max(1, Math.floor(height * dpr));
+    canvas.style.width = `${width}px`;
+    canvas.style.height = `${height}px`;
     const ctx = canvas.getContext("2d");
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
@@ -701,14 +731,7 @@ export class NightShiftGame {
     const scanner = document.createElement("div");
     scanner.className = "scanner-zone";
     scanner.dataset.role = "scanner";
-    const glassPoints = SCANNER_GLASS.map(([gx, gy]) => {
-      const px = ((gx - SCANNER.x) / SCANNER.w) * 100;
-      const py = ((gy - SCANNER.y) / SCANNER.h) * 100;
-      return `${px.toFixed(2)},${py.toFixed(2)}`;
-    }).join(" ");
-    scanner.innerHTML = `<svg class="scanner-outline" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-      <polygon points="${glassPoints}" fill="rgba(255,48,48,0.08)" stroke="rgba(255,72,72,0.95)" stroke-width="2" vector-effect="non-scaling-stroke"/>
-    </svg><div class="laser-beam"></div>`;
+    scanner.innerHTML = `<div class="laser-beam"></div>`;
     this.place(scanner, SCANNER.x, SCANNER.y, SCANNER.w, SCANNER.h);
     this.els.layer.appendChild(scanner);
 
@@ -743,22 +766,33 @@ export class NightShiftGame {
         }`;
         el.dataset.role = "item";
         el.dataset.uid = item.uid;
-        el.innerHTML = GROCERY_SVG[item.id] || GROCERY_SVG.cereal;
+        el.innerHTML = foodMarkup(item.id);
         el.setAttribute("aria-label", item.name);
         const count = customer.items.length;
-        const vis = this.visibleNormRect();
-        const portrait = window.matchMedia("(max-aspect-ratio: 1/1)").matches;
-        const itemW = portrait ? 0.078 : 0.058;
-        const itemH = portrait ? 0.112 : 0.112;
-        const left = Math.max(vis.x0 + 0.02, 0.06);
-        const right = Math.min(vis.x1 - itemW - 0.02, SCANNER.x - itemW - 0.02, 0.5);
-        const cols = portrait ? Math.min(2, count) : Math.min(count, 5);
+        const sceneRect = this.localRect(this.els.scene);
+        const scannerRect = this.localRect(scanner);
+        const cols = Math.min(count, 7);
+        const rows = Math.ceil(count / cols);
+        const left = 10;
+        const right = Math.max(left + 72, scannerRect.left - sceneRect.left - 12);
+        const top = Math.max(8, sceneRect.height - 118);
+        const bottom = sceneRect.height - 6;
+        const gapX = 6;
+        const gapY = 6;
+        const cellW = (right - left - gapX * Math.max(0, cols - 1)) / cols;
+        const cellH = (bottom - top - gapY * Math.max(0, rows - 1)) / Math.max(1, rows);
+        const itemH = Math.max(48, Math.min(78, cellH));
+        const itemW = Math.max(44, Math.min(cellW, itemH * 1.15));
         const col = index % cols;
         const row = Math.floor(index / cols);
-        const span = Math.max(itemW, right - left);
-        const x = cols === 1 ? left : left + (col * span) / Math.max(1, cols - 1);
-        const y = Math.min(0.78, Math.max(0.62, vis.y1 - 0.24)) + row * (portrait ? 0.1 : 0.09);
-        this.place(el, x, y, itemW, itemH);
+        const rowWidth = cols * itemW + Math.max(0, cols - 1) * gapX;
+        const x = left + Math.max(0, (right - left - rowWidth) / 2) + col * (itemW + gapX);
+        const blockH = rows * itemH + Math.max(0, rows - 1) * gapY;
+        const y = Math.max(top, bottom - blockH) + row * (itemH + gapY);
+        el.style.left = `${x}px`;
+        el.style.top = `${y}px`;
+        el.style.width = `${itemW}px`;
+        el.style.height = `${itemH}px`;
         this.els.layer.appendChild(el);
       });
     }
@@ -782,17 +816,17 @@ export class NightShiftGame {
 
   renderAisle() {
     const empty = this.emptySlots().length;
-    const portrait = window.matchMedia("(max-aspect-ratio: 1/1)").matches;
     this.els.banner.textContent = empty
-      ? `${empty} empty slot${empty === 1 ? "" : "s"} on the shelf${portrait ? " · swipe to look along the aisle" : ""}`
+      ? `${empty} empty slot${empty === 1 ? "" : "s"} on the shelf`
       : "Shelves look full. For now.";
+    this.els.banner.hidden = false;
 
     this.state.slots.forEach((slot) => {
       const el = document.createElement("div");
       el.className = `shelf-slot${slot.filled ? " filled" : ""}`;
       el.dataset.role = "slot";
       el.dataset.id = slot.id;
-      el.innerHTML = slot.filled ? cartonMarkup(slot.color) : "";
+      el.innerHTML = slot.filled ? foodMarkup(STOCK_BY_COLOR[slot.color].id) : "";
       if (slot.filled) this.place(el, slot.fillX, slot.fillY, slot.fillW, slot.fillH);
       else this.place(el, slot.x, slot.y, slot.w, slot.h);
       this.els.layer.appendChild(el);
@@ -806,18 +840,19 @@ export class NightShiftGame {
       el.className = `stock-box box-${box.color}${this.selectedBox === box.uid ? " selected" : ""}`;
       el.dataset.role = "box";
       el.dataset.uid = box.uid;
-      el.innerHTML = cartonMarkup(box.color);
+      el.innerHTML = foodMarkup(STOCK_BY_COLOR[box.color].id);
+      el.setAttribute("aria-label", STOCK_BY_COLOR[box.color].name);
       tray.appendChild(el);
     });
     this.els.layer.appendChild(tray);
 
     this.els.work.innerHTML = `
-      <p>Match crate colors to the outlined gaps. ${empty} left. Tap a box, then a gap.</p>
+      <p>Place each grocery in the matching gap. ${empty} left. Tap an item, then a gap.</p>
       <div class="work-row">
         ${this.state.crate
           .map(
             (box) =>
-              `<button class="work-chip box-${box.color}${this.selectedBox === box.uid ? " selected" : ""}" data-role="box" data-uid="${box.uid}" type="button">${box.color}</button>`,
+              `<button class="work-chip box-${box.color}${this.selectedBox === box.uid ? " selected" : ""}" data-role="box" data-uid="${box.uid}" type="button">${STOCK_BY_COLOR[box.color].name}</button>`,
           )
           .join("")}
       </div>
@@ -825,7 +860,7 @@ export class NightShiftGame {
         ${this.emptySlots()
           .map(
             (slot) =>
-              `<button class="work-chip slot-chip" data-role="slot" data-id="${slot.id}" type="button">${slot.color} gap</button>`,
+              `<button class="work-chip slot-chip" data-role="slot" data-id="${slot.id}" type="button">${STOCK_BY_COLOR[slot.color].name} gap</button>`,
           )
           .join("")}
       </div>
@@ -850,9 +885,11 @@ export class NightShiftGame {
     });
 
     this.mopEl = document.createElement("div");
-    this.mopEl.className = "mop-cursor";
+    this.mopEl.className = "mop-rig";
     this.mopEl.hidden = true;
+    this.mopEl.innerHTML = `<img src="${ASSETS.mopHands}" alt="" draggable="false" />`;
     this.els.layer.appendChild(this.mopEl);
+    this.restMop();
 
     this.els.work.innerHTML =
       (this.state.messes
@@ -887,28 +924,12 @@ export class NightShiftGame {
     const openIds = new Set(this.emptySlots().map((slot) => slot.id));
     const filledIds = new Set(this.state.slots.filter((slot) => slot.filled).map((slot) => slot.id));
     const candidates = SLOT_CATALOG.filter((slot) => !openIds.has(slot.id));
-    const portrait = window.matchMedia("(max-aspect-ratio: 1/1)").matches;
-    const want = Math.min(candidates.length, portrait ? 2 : initial ? 4 : 3 + Math.floor(Math.random() * 2));
+    const want = Math.min(candidates.length, initial ? 4 : 3 + Math.floor(Math.random() * 2));
     const chosen = [];
     const pool = [...candidates];
-    if (portrait && pool.length > want) {
-      pool.sort((a, b) => a.x - b.x);
-      let best = pool.slice(0, want);
-      let bestSpan = best[best.length - 1].x - best[0].x;
-      for (let i = 1; i <= pool.length - want; i += 1) {
-        const windowSlots = pool.slice(i, i + want);
-        const span = windowSlots[windowSlots.length - 1].x - windowSlots[0].x;
-        if (span < bestSpan) {
-          best = windowSlots;
-          bestSpan = span;
-        }
-      }
-      chosen.push(...best);
-    } else {
-      while (chosen.length < want && pool.length) {
-        const idx = Math.floor(Math.random() * pool.length);
-        chosen.push(pool.splice(idx, 1)[0]);
-      }
+    while (chosen.length < want && pool.length) {
+      const idx = Math.floor(Math.random() * pool.length);
+      chosen.push(pool.splice(idx, 1)[0]);
     }
     chosen.forEach((slot) => {
       const existing = this.state.slots.find((entry) => entry.id === slot.id);
@@ -923,12 +944,13 @@ export class NightShiftGame {
 
   spawnMess() {
     const type = pick(MESS_TYPES);
+    const short = isShortGame();
     this.state.messes.push({
       id: `mess-${Date.now()}-${Math.random().toString(16).slice(2)}`,
       type: type.id,
       label: type.label,
       x: rand(0.4, 0.6),
-      y: rand(0.64, 0.82),
+      y: rand(short ? 0.56 : 0.64, short ? 0.7 : 0.82),
       radius: rand(0.02, 0.05),
       progress: 0,
     });
@@ -937,19 +959,10 @@ export class NightShiftGame {
   }
 
   onPointerDown(event) {
-    if (!this.state.playing || this.state.scareActive) return;
+    if (!this.state.playing || this.state.scareActive || this.state.scarePending) return;
     const target = event.target.closest("[data-role]");
     if (!target) {
       if (this.state.station === "cleanup") this.beginScrub(event);
-      else if (
-        this.state.station === "aisle" &&
-        window.matchMedia("(max-aspect-ratio: 1/1)").matches
-      ) {
-        const map = this.coverMap();
-        const current = map.dw === map.cw ? 0.5 : map.ox / (map.cw - map.dw);
-        this.aislePan = current;
-        this.panDrag = { x: event.clientX, start: map };
-      }
       return;
     }
     const role = target.dataset.role;
@@ -978,27 +991,14 @@ export class NightShiftGame {
   }
 
   onPointerMove(event) {
-    if (this.panDrag) {
-      const map = this.panDrag.start;
-      const span = map.dw - map.cw;
-      if (span > 0) {
-        const next = clamp((this.aislePan ?? 0.56) - (event.clientX - this.panDrag.x) / span, 0.18, 0.88);
-        this.aislePan = next;
-        this.renderStation();
-        this.panDrag.x = event.clientX;
-        this.panDrag.start = this.coverMap();
-      }
-    }
+    const local = this.toAppPoint(event.clientX, event.clientY);
     if (this.drag?.ghost) {
-      this.drag.ghost.style.left = `${event.clientX}px`;
-      this.drag.ghost.style.top = `${event.clientY}px`;
+      this.drag.ghost.style.left = `${local.x}px`;
+      this.drag.ghost.style.top = `${local.y}px`;
     }
-    if (this.scrubbing) this.scrubAt(event);
+    if (this.scrubbing) this.scrubAt({ clientX: local.x, clientY: local.y, local: true });
     if (this.state.station === "cleanup" && this.mopEl) {
-      const rect = this.els.scene.getBoundingClientRect();
-      this.mopEl.hidden = false;
-      this.mopEl.style.left = `${event.clientX - rect.left}px`;
-      this.mopEl.style.top = `${event.clientY - rect.top}px`;
+      this.placeMop(local.x, local.y, this.scrubbing);
     }
   }
 
@@ -1018,31 +1018,33 @@ export class NightShiftGame {
       this.drag.ghost?.remove();
       this.drag = null;
     }
-    this.panDrag = null;
     this.scrubbing = false;
     this.lastScrub = null;
     window.clearInterval(this.holdScrub);
     this.holdScrub = 0;
+    if (this.mopEl) this.mopEl.classList.remove("scrubbing");
   }
 
   makeGhost(source, event) {
     const ghost = source.cloneNode(true);
     ghost.classList.add("drag-ghost");
-    ghost.style.left = `${event.clientX}px`;
-    ghost.style.top = `${event.clientY}px`;
-    document.body.appendChild(ghost);
+    const local = this.toAppPoint(event.clientX, event.clientY);
+    ghost.style.left = `${local.x}px`;
+    ghost.style.top = `${local.y}px`;
+    document.getElementById("app").appendChild(ghost);
     this.drag.ghost = ghost;
   }
 
   hitsScanner(event) {
     const scanner = this.els.layer.querySelector(".scanner-zone");
     if (!scanner) return false;
-    const rect = scanner.getBoundingClientRect();
+    const point = this.toAppPoint(event.clientX, event.clientY);
+    const rect = this.localRect(scanner);
     return (
-      event.clientX >= rect.left - 12 &&
-      event.clientX <= rect.right + 12 &&
-      event.clientY >= rect.top - 12 &&
-      event.clientY <= rect.bottom + 12
+      point.x >= rect.left - 12 &&
+      point.x <= rect.right + 12 &&
+      point.y >= rect.top - 12 &&
+      point.y <= rect.bottom + 12
     );
   }
 
@@ -1095,24 +1097,28 @@ export class NightShiftGame {
   }
 
   beginScrub(event) {
+    const local = event.local ? { x: event.clientX, y: event.clientY } : this.toAppPoint(event.clientX, event.clientY);
     this.scrubbing = true;
-    this.lastScrub = { x: event.clientX, y: event.clientY };
-    this.scrubAt(event);
+    this.lastScrub = { x: local.x, y: local.y };
+    if (this.mopEl) this.mopEl.classList.add("scrubbing");
+    this.placeMop(local.x, local.y, true);
+    this.scrubAt({ clientX: local.x, clientY: local.y, local: true });
     window.clearInterval(this.holdScrub);
     this.holdScrub = window.setInterval(() => {
       if (!this.scrubbing || !this.lastScrub) return;
       this.scrubAt({
         clientX: this.lastScrub.x,
         clientY: this.lastScrub.y,
+        local: true,
       });
     }, 90);
   }
 
   scrubAt(event) {
-    const rect = this.els.scene.getBoundingClientRect();
+    const scene = this.scenePoint(event);
     const map = this.coverMap();
-    const nx = (event.clientX - rect.left - map.ox) / map.dw;
-    const ny = (event.clientY - rect.top - map.oy) / map.dh;
+    const nx = (scene.x - map.ox) / map.dw;
+    const ny = (scene.y - map.oy) / map.dh;
     const dist = this.lastScrub
       ? Math.hypot(event.clientX - this.lastScrub.x, event.clientY - this.lastScrub.y)
       : 8;
@@ -1131,7 +1137,7 @@ export class NightShiftGame {
     });
     if (hit) {
       this.audio.mopSquish();
-      this.spawnSuds(event.clientX - rect.left, event.clientY - rect.top);
+      this.spawnSuds(scene.x, scene.y);
       const finished = this.state.messes.filter((mess) => mess.progress >= 1);
       if (finished.length) {
         finished.forEach(() => {
@@ -1141,10 +1147,6 @@ export class NightShiftGame {
         this.state.messes = this.state.messes.filter((mess) => mess.progress < 1);
         this.tryScare("clean");
         this.renderStation();
-      } else if (this.els.work && window.matchMedia("(max-aspect-ratio: 1/1)").matches) {
-        this.els.work.innerHTML = this.state.messes
-          .map((mess) => `<p>${mess.label}: ${Math.round(mess.progress * 100)}%</p>`)
-          .join("");
       }
     }
   }
@@ -1164,7 +1166,7 @@ export class NightShiftGame {
   drawFx() {
     const canvas = this.els.canvas;
     const ctx = canvas.getContext("2d");
-    const rect = this.els.scene.getBoundingClientRect();
+    const rect = { width: this.els.scene.clientWidth || 1, height: this.els.scene.clientHeight || 1 };
     ctx.clearRect(0, 0, rect.width, rect.height);
     if (this.state.station === "checkout") {
       ctx.strokeStyle = "rgba(190, 220, 240, 0.18)";
@@ -1190,7 +1192,10 @@ export class NightShiftGame {
     });
 
     const now = performance.now();
-    if (now < this.state.dimUntil) this.els.veil.style.opacity = "0.62";
+    if (this.state.blackout) this.els.veil.style.opacity = "1";
+    else if (this.state.scarePending && this.state.scarePlan?.phase === "flicker") {
+      this.els.veil.style.opacity = this.state.scarePlan.blinkOn ? String(this.state.scarePlan.blinkLevel) : "0.04";
+    } else if (now < this.state.dimUntil) this.els.veil.style.opacity = "0.48";
     else if (now < this.state.flickerUntil) this.els.veil.style.opacity = String(rand(0.08, 0.35));
     else this.els.veil.style.opacity = "0";
   }
@@ -1199,20 +1204,28 @@ export class NightShiftGame {
     const wait = rand(2200, 6800);
     window.setTimeout(() => {
       if (!this.state.playing) return;
-      if (!this.state.scareActive) this.doFlicker();
+      if (!this.state.scareActive && !this.state.scarePending) this.doFlicker();
       this.scheduleFlicker();
     }, wait);
   }
 
   doFlicker() {
     this.state.lastFlickerAt = this.state.elapsed;
+    this.audio.setTension("flicker");
     if (Math.random() < 0.24) {
       const dur = rand(400, 1200);
       this.state.dimUntil = performance.now() + dur;
       this.audio.electricPop();
+      window.setTimeout(() => {
+        if (!this.state.scarePending && !this.state.scareActive) this.audio.setTension("calm");
+      }, dur + 40);
     } else {
-      this.state.flickerUntil = performance.now() + rand(80, 220);
+      const dur = rand(80, 220);
+      this.state.flickerUntil = performance.now() + dur;
       this.audio.flickerBuzz();
+      window.setTimeout(() => {
+        if (!this.state.scarePending && !this.state.scareActive) this.audio.setTension("calm");
+      }, dur + 40);
     }
   }
 
@@ -1220,42 +1233,175 @@ export class NightShiftGame {
     return this.state.scareFrequency === "intense" ? 0.58 : 0.34;
   }
 
+  scheduleNextScare() {
+    const intense = this.state.scareFrequency === "intense";
+    this.state.nextScareIn = intense ? rand(7, 17) : rand(13, 32);
+  }
+
   tryScare(reason) {
-    if (!this.state.playing || this.state.scareActive) return;
+    if (!this.state.playing || this.state.scareActive || this.state.scarePending) return;
     if (this.state.scareCooldown > 0) return;
     if (this.state.elapsed < 7) return;
     if (Math.random() > this.scareChance()) return;
-    this.fireScare(reason);
+    this.beginScareSequence(reason);
   }
 
-  maybeIdleScare() {
-    if (this.state.scareCooldown > 0 || this.state.elapsed < 8) return;
-    if (Math.random() < 0.00035) this.fireScare("idle");
-  }
-
-  fireScare() {
+  beginScareSequence(reason) {
     const s = this.state;
+    if (!s.playing || s.scareActive || s.scarePending) return;
+    const flickerMs = rand(420, 1180);
+    const blackout = Math.random() < 0.5;
+    s.scarePending = true;
+    s.blackout = false;
+    s.scareHold = false;
+    s.scarePlan = {
+      reason,
+      phase: "flicker",
+      flickerUntil: performance.now() + flickerMs,
+      blackout,
+      blackoutMs: blackout ? rand(260, 860) : 0,
+      blackoutUntil: 0,
+      nextBlink: 0,
+      blinkOn: true,
+      blinkLevel: rand(0.28, 0.78),
+    };
+    s.scareCooldown = s.scareFrequency === "intense" ? rand(8, 16) : rand(16, 34);
+    this.hideMop();
+    this.audio.setTension("flicker");
+    this.audio.flickerBuzz();
+  }
+
+  updateScareSequence() {
+    const plan = this.state.scarePlan;
+    if (!plan) return;
+    const now = performance.now();
+    if (plan.phase === "flicker") {
+      if (now >= plan.nextBlink) {
+        plan.blinkOn = !plan.blinkOn;
+        plan.blinkLevel = rand(0.22, 0.82);
+        plan.nextBlink = now + rand(36, 150);
+        if (plan.blinkOn && Math.random() < 0.55) this.audio.flickerBuzz();
+      }
+      if (now >= plan.flickerUntil) {
+        if (plan.blackout) {
+          plan.phase = "blackout";
+          plan.blackoutUntil = now + plan.blackoutMs;
+          this.state.blackout = true;
+          this.els.banner.hidden = true;
+          this.hideMop();
+          this.audio.setTension("blackout");
+          this.audio.electricPop();
+        } else {
+          this.revealCreature();
+        }
+      }
+      return;
+    }
+    if (plan.phase === "blackout" && now >= plan.blackoutUntil) {
+      this.state.blackout = false;
+      this.revealCreature();
+    }
+  }
+
+  revealCreature() {
+    const s = this.state;
+    s.scarePending = false;
+    s.scarePlan = null;
+    s.blackout = false;
     s.scareActive = true;
     s.scares += 1;
-    s.scareCooldown = s.scareFrequency === "intense" ? rand(9, 18) : rand(18, 36);
+    this.els.veil.style.opacity = "0";
+    this.els.banner.hidden = true;
+    this.hideMop();
     this.els.scareImg.src = SCARE_FOR[s.station];
     this.els.scareImg.style.objectFit = "cover";
-    this.els.scareImg.style.objectPosition = "center center";
+    this.els.scareImg.style.objectPosition = "center 42%";
     this.els.scare.hidden = false;
     this.els.scare.classList.add("active");
     this.els.scene.classList.add("shaking");
     this.audio.scareStinger();
-    const hold = rand(900, 1200);
+    const hold = rand(980, 1380);
     window.setTimeout(() => {
       if (this.state.scareHold) return;
-      this.els.scare.classList.remove("active");
-      this.els.scare.hidden = true;
-      this.els.scene.classList.remove("shaking");
-      s.scareActive = false;
-      this.audio.heartbeat(2.4);
-      this.doFlicker();
-      this.renderStation();
+      this.endScare();
     }, hold);
+  }
+
+  endScare() {
+    const s = this.state;
+    this.els.scare.classList.remove("active");
+    this.els.scare.hidden = true;
+    this.els.scene.classList.remove("shaking");
+    this.els.banner.hidden = false;
+    s.scareActive = false;
+    s.scarePending = false;
+    s.scarePlan = null;
+    s.blackout = false;
+    s.scareHold = false;
+    this.audio.setTension("calm");
+    this.audio.heartbeat(2.4);
+    this.doFlicker();
+    this.scheduleNextScare();
+    this.renderStation();
+  }
+
+  hideMop() {
+    if (!this.mopEl) return;
+    this.mopEl.hidden = true;
+    this.mopEl.classList.remove("scrubbing");
+  }
+
+  mopMetrics(sceneY, sceneHeight) {
+    const short = isShortGame();
+    const anchorY = 0.05;
+    const desired = short ? 210 : 320;
+    const reach = (sceneHeight - sceneY + 48) / (1 - anchorY);
+    const height = Math.max(desired, reach);
+    const img = this.images.mopHands;
+    const aspect = img ? img.naturalWidth / img.naturalHeight : 0.99;
+    return { width: height * aspect, height, anchorX: 0.48, anchorY };
+  }
+
+  placeMop(clientX, clientY, scrubbing) {
+    if (!this.mopEl || this.state.station !== "cleanup") return;
+    if (this.state.scareActive || this.state.scarePending || this.state.blackout) {
+      this.hideMop();
+      return;
+    }
+    const rect = this.localRect(this.els.scene);
+    const x = clientX - rect.left;
+    const y = clientY - rect.top;
+    const { width, height, anchorX, anchorY } = this.mopMetrics(y, rect.height);
+    const sway = scrubbing ? Math.sin(performance.now() / 68) * (height < 180 ? 6 : 12) : 0;
+    const top = y - height * anchorY;
+    const fadeEnd = clamp((rect.height - top + 2) / height, 0.42, 1);
+    const fadeStart = Math.max(0.28, fadeEnd - 0.28);
+    const mask = `linear-gradient(to bottom, #000 0%, #000 ${fadeStart * 100}%, rgba(0,0,0,0.45) ${(fadeStart + fadeEnd) * 50}%, transparent ${fadeEnd * 100}%)`;
+    const img = this.mopEl.querySelector("img");
+    this.mopEl.hidden = false;
+    this.mopEl.classList.toggle("scrubbing", Boolean(scrubbing));
+    this.mopEl.style.width = `${width}px`;
+    this.mopEl.style.height = `${height}px`;
+    this.mopEl.style.left = `${x + sway - width * anchorX}px`;
+    this.mopEl.style.top = `${top}px`;
+    if (img) {
+      img.style.webkitMaskImage = mask;
+      img.style.maskImage = mask;
+    }
+  }
+
+  restMop() {
+    if (!this.mopEl || this.state.station !== "cleanup") return;
+    if (this.state.scareActive || this.state.scarePending || this.state.blackout) {
+      this.hideMop();
+      return;
+    }
+    const rect = this.localRect(this.els.scene);
+    const mess = this.state.messes[0];
+    const map = this.coverMap();
+    const x = mess ? rect.left + map.ox + mess.x * map.dw : rect.left + rect.width * 0.52;
+    const y = mess ? rect.top + map.oy + mess.y * map.dh : rect.top + rect.height * 0.62;
+    this.placeMop(x, y, false);
   }
 
   endShift() {
@@ -1285,10 +1431,82 @@ export class NightShiftGame {
         assets: { ...ASSETS },
       }),
       switchStation: (station) => this.switchStation(station, false),
-      forceScare: () => this.fireScare("debug"),
+      forceScare: () => this.revealCreature(),
       holdScare: () => {
-        this.fireScare("debug");
+        this.revealCreature();
         this.state.scareHold = true;
+      },
+      holdFlicker: () => {
+        this.state.scarePending = true;
+        this.state.scarePlan = {
+          phase: "flicker",
+          blinkOn: true,
+          blinkLevel: 0.62,
+          flickerUntil: performance.now() + 60000,
+          blackout: false,
+          nextBlink: performance.now() + 60000,
+        };
+        this.audio.setTension("flicker");
+        this.hideMop();
+        this.drawFx();
+      },
+      holdBlackout: () => {
+        this.state.scarePending = true;
+        this.state.blackout = true;
+        this.state.scarePlan = { phase: "blackout", blackoutUntil: performance.now() + 60000 };
+        this.els.banner.hidden = true;
+        this.audio.setTension("blackout");
+        this.hideMop();
+        this.drawFx();
+      },
+      releaseHold: () => {
+        this.state.scareHold = false;
+        this.state.scarePending = false;
+        this.state.scarePlan = null;
+        this.state.blackout = false;
+        this.state.scareActive = false;
+        this.els.scare.hidden = true;
+        this.els.scare.classList.remove("active");
+        this.els.banner.hidden = false;
+        this.audio.setTension("calm");
+        this.renderStation();
+      },
+      showFoodLineup: () => {
+        this.state.customer = {
+          name: "Rin",
+          items: PRODUCTS.map((product, index) => ({
+            ...product,
+            uid: `lineup-${index}`,
+            scanned: false,
+          })),
+          wait: 0,
+          scannedTotal: 0,
+          total: PRODUCTS.reduce((sum, product) => sum + product.price, 0),
+        };
+        this.switchStation("checkout", false);
+      },
+      showStockLineup: () => {
+        this.state.crate = ["blue", "yellow", "red", "green"].map((color, index) => ({
+          uid: `stock-${index}`,
+          color,
+        }));
+        this.switchStation("aisle", false);
+      },
+      previewScrub: () => {
+        this.switchStation("cleanup", false);
+        const mess = this.state.messes[0];
+        if (!mess) return;
+        mess.progress = 0.45;
+        this.renderStation();
+        const rect = this.localRect(this.els.scene);
+        const map = this.coverMap();
+        this.scrubbing = true;
+        this.placeMop(rect.left + map.ox + mess.x * map.dw, rect.top + map.oy + mess.y * map.dh, true);
+      },
+      audioState: () => this.audio.debugState(),
+      pauseScares: () => {
+        this.state.nextScareIn = 9999;
+        this.state.scareCooldown = 9999;
       },
       scanNext: () => {
         const item = this.state.customer?.items.find((entry) => !entry.scanned);
@@ -1309,7 +1527,7 @@ export class NightShiftGame {
           this.renderStation();
         }
       },
-      imagesLoaded: () => Object.keys(this.images).length === 6,
+      imagesLoaded: () => Object.keys(this.images).length === 14,
     };
   }
 }
