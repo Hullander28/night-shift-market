@@ -646,16 +646,13 @@ export class NightShiftGame {
       const scale = cw / IMG_W;
       const dw = IMG_W * scale;
       const dh = IMG_H * scale;
-      const frameTop = 138 / IMG_H;
-      const frameBot = 578 / IMG_H;
-      const mustTop = 146 / IMG_H;
-      const mustBot = 566 / IMG_H;
+      // Keep the top-row caps and the bottom shelf lip inside the short scene.
+      const frameTop = 134 / IMG_H;
+      const frameBot = 566 / IMG_H;
       const frameH = (frameBot - frameTop) * dh;
-      const mustH = (mustBot - mustTop) * dh;
       let oy;
       if (ch >= frameH) oy = (ch - frameH) / 2 - frameTop * dh;
-      else if (ch >= mustH) oy = (ch - mustH) / 2 - mustTop * dh;
-      else oy = -mustTop * dh;
+      else oy = -frameTop * dh;
       return {
         scale,
         ox: (cw - dw) / 2,
@@ -696,6 +693,12 @@ export class NightShiftGame {
     const dock = this.state.station === "aisle" && isShortGame() && this.state.screen === "game";
     this.els.stage.classList.toggle("stocking-dock", dock);
     document.documentElement.classList.toggle("stocking-compact", dock);
+    const hud = document.querySelector(".hud");
+    if (dock) {
+      if (hud && this.els.banner.parentElement !== hud) hud.insertBefore(this.els.banner, this.els.mute);
+    } else if (this.els.banner.parentElement !== this.els.scene) {
+      this.els.scene.appendChild(this.els.banner);
+    }
   }
 
   visibleNormRect() {

@@ -821,13 +821,16 @@ html.short-game {
 }
 
 html.short-game.stocking-compact {
-  --hud-h: 28px;
-  --nav-h: 32px;
+  --hud-h: 36px;
+  --nav-h: 28px;
 }
 
 html.short-game.stocking-compact .hud {
+  grid-template-columns: auto auto minmax(120px, 1fr) auto auto;
   padding-top: 0;
-  gap: 6px;
+  gap: 8px;
+  overflow: hidden;
+  background: #101418;
 }
 
 html.short-game.stocking-compact .hud-label {
@@ -840,7 +843,22 @@ html.short-game.stocking-compact .hud-stat strong {
 
 html.short-game.stocking-compact .icon-btn {
   min-width: 52px;
-  min-height: 28px;
+  min-height: 26px;
+}
+
+html.short-game.stocking-compact .hud .station-banner {
+  position: static;
+  justify-self: end;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  color: var(--muted);
+  font-size: 0.68rem;
+  line-height: 1.1;
+  white-space: nowrap;
+  pointer-events: none;
 }
 
 html.short-game.stocking-compact .station-nav {
@@ -849,11 +867,11 @@ html.short-game.stocking-compact .station-nav {
 }
 
 html.short-game.stocking-compact .station-btn {
-  min-height: 26px;
+  min-height: 24px;
 }
 
 html.short-game.stocking-compact .stage.stocking-dock .scene {
-  bottom: 40px;
+  bottom: 38px;
 }
 
 html.short-game .stage.stocking-dock .scene {
@@ -880,8 +898,8 @@ html.short-game .stage.stocking-dock .crate-tray {
 }
 
 html.short-game.stocking-compact .stage.stocking-dock .crate-tray {
-  height: 40px;
-  max-height: 40px;
+  height: 38px;
+  max-height: 38px;
   padding: 1px 8px;
 }
 
