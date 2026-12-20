@@ -1,4 +1,5 @@
 import { StoreAudio } from "./audio.js";
+import { StoreWorld } from "./store3d.js";
 
 const ASSET_ROOT = new URL("assets/", document.baseURI).href;
 
@@ -279,6 +280,17 @@ export class NightShiftGame {
       bg: document.getElementById("scene-bg"),
       layer: document.getElementById("scene-layer"),
       canvas: document.getElementById("fx-canvas"),
+      storeCanvas: document.getElementById("store-canvas"),
+      roamUi: document.getElementById("roam-ui"),
+      choreSummary: document.getElementById("chore-summary"),
+      markers: document.getElementById("objective-markers"),
+      prompt: document.getElementById("interact-prompt"),
+      stick: document.getElementById("move-stick"),
+      knob: document.getElementById("move-knob"),
+      lookZone: document.getElementById("look-zone"),
+      interactBtn: document.getElementById("interact-btn"),
+      stationBar: document.getElementById("station-bar"),
+      backBtn: document.getElementById("back-to-store"),
       veil: document.getElementById("light-veil"),
       banner: document.getElementById("station-banner"),
       work: document.getElementById("work-panel"),
@@ -299,12 +311,26 @@ export class NightShiftGame {
     this.holdScrub = 0;
     this.mopEl = null;
     this.resizeObs = null;
+    this.store = null;
+    this.mode = "roam";
+    this.savedPose = null;
+    this.keys = new Set();
+    this.stickVec = { x: 0, y: 0 };
+    this.stickPointer = null;
+    this.lookPointer = null;
+    this.lookLast = null;
+    this.mouseLook = false;
+    this.stepDistance = 0;
+    this.gamepadPrev = { a: false, b: false };
+    this.scareToken = 0;
+    this.scareEndTimer = 0;
   }
 
   freshState() {
     return {
       screen: "boot",
       station: "checkout",
+      mode: "roam",
       scareFrequency: localStorage.getItem("nsm-scare") || "normal",
       endless: false,
       playing: false,
@@ -380,19 +406,29 @@ export class NightShiftGame {
       this.applyMuteUi(muted);
     });
 
-    document.querySelectorAll(".station-btn").forEach((btn) => {
-      btn.addEventListener("click", () => this.switchStation(btn.dataset.station, true));
+    this.els.backBtn.addEventListener("click", () => this.exitStation());
+    this.els.interactBtn.addEventListener("click", (event) => {
+      event.preventDefault();
+      this.tryInteract();
     });
 
     window.addEventListener("keydown", (event) => {
-      if (event.key === "1") this.switchStation("checkout", true);
-      if (event.key === "2") this.switchStation("aisle", true);
-      if (event.key === "3") this.switchStation("cleanup", true);
       if (event.key === "m" || event.key === "M") {
         const muted = this.audio.toggleMute();
         this.applyMuteUi(muted);
       }
+      if (event.key === "Escape") this.exitStation();
+      if (this.mode === "roam" && (event.key === "e" || event.key === "E" || event.key === " " || event.key === "q" || event.key === "Q")) {
+        event.preventDefault();
+        this.tryInteract();
+      }
+      this.keys.add(event.key.length === 1 ? event.key.toLowerCase() : event.key);
     });
+    window.addEventListener("keyup", (event) => {
+      this.keys.delete(event.key.length === 1 ? event.key.toLowerCase() : event.key);
+    });
+
+    this.bindRoamControls();
 
     const relayout = () => this.layout();
     window.addEventListener("resize", relayout);
@@ -482,7 +518,11 @@ export class NightShiftGame {
     this.els.title.classList.add("hidden");
     this.els.end.classList.add("hidden");
     this.els.game.classList.remove("hidden");
-    this.switchStation("checkout", false);
+    this.ensureStore();
+    this.store.setImages(this.images);
+    this.store.resetSpawn();
+    this.savedPose = this.store.getPose();
+    this.enterRoam();
     requestAnimationFrame(() => this.layout());
     this.lastTs = performance.now();
     cancelAnimationFrame(this.raf);
@@ -502,6 +542,8 @@ export class NightShiftGame {
     this.lastTs = ts;
     if (this.state.scareActive) {
       this.drawFx();
+      this.applyStoreLighting();
+      this.renderRoam();
       this.raf = requestAnimationFrame((next) => this.tick(next));
       return;
     }
@@ -509,6 +551,8 @@ export class NightShiftGame {
       this.state.elapsed += dt;
       this.updateScareSequence();
       this.updateHud();
+      this.applyStoreLighting();
+      this.renderRoam();
       this.drawFx();
       this.raf = requestAnimationFrame((next) => this.tick(next));
       return;
@@ -521,6 +565,7 @@ export class NightShiftGame {
     const s = this.state;
     if (s.scareActive) {
       this.drawFx();
+      this.renderRoam();
       return;
     }
 
@@ -549,6 +594,7 @@ export class NightShiftGame {
     s.nextScareIn -= dt;
     if (s.elapsed > 7 && s.nextScareIn <= 0) this.beginScareSequence("timer");
     this.updateHud();
+    this.updateRoam(dt);
     this.drawFx();
   }
 
@@ -590,12 +636,49 @@ export class NightShiftGame {
   }
 
   switchStation(station, fromPlayer) {
+    this.enterStation(station, fromPlayer);
+  }
+
+  ensureStore() {
+    if (this.store) return;
+    this.store = new StoreWorld(this.els.storeCanvas, this.images);
+  }
+
+  enterRoam() {
+    this.mode = "roam";
+    this.state.mode = "roam";
+    document.documentElement.classList.add("roaming");
+    document.documentElement.classList.remove("station-mode");
+    document.documentElement.classList.toggle(
+      "touch-game",
+      isShortGame() || Math.min(window.innerWidth, window.innerHeight) <= 520 || gameViewport().width < 1000,
+    );
+    this.els.scene.classList.add("hidden");
+    this.els.stationBar.classList.add("hidden");
+    this.els.roamUi.classList.remove("hidden");
+    this.els.storeCanvas.classList.remove("hidden");
+    this.els.banner.hidden = true;
+    if (this.savedPose && this.store) this.store.setPose(this.savedPose);
+    this.syncStockDock();
+    this.layout();
+  }
+
+  enterStation(station, fromPlayer) {
     if (!this.state.playing || this.state.scareActive || this.state.scarePending) return;
-    const changed = this.state.station !== station;
+    if (this.mode === "roam" && this.store) this.savedPose = this.store.getPose();
+    if (document.pointerLockElement) document.exitPointerLock?.();
+    this.mouseLook = false;
+    this.lookLast = null;
+    const changed = this.state.station !== station || this.mode !== "station";
+    this.mode = "station";
+    this.state.mode = "station";
     this.state.station = station;
-    document.querySelectorAll(".station-btn").forEach((btn) => {
-      btn.classList.toggle("active", btn.dataset.station === station);
-    });
+    document.documentElement.classList.remove("roaming");
+    document.documentElement.classList.add("station-mode");
+    this.els.scene.classList.remove("hidden");
+    this.els.stationBar.classList.remove("hidden");
+    this.els.roamUi.classList.add("hidden");
+    this.els.banner.hidden = false;
     this.els.bg.src = ASSETS[station];
     this.els.bg.alt = `${station} station`;
     this.selectedItem = null;
@@ -605,6 +688,216 @@ export class NightShiftGame {
       const sinceFlicker = this.state.elapsed - this.state.lastFlickerAt;
       if (sinceFlicker < 2.4) this.tryScare("switch");
     }
+  }
+
+  exitStation() {
+    if (!this.state.playing || this.mode !== "station") return;
+    if (this.state.scareActive || this.state.scarePending) return;
+    if (document.pointerLockElement) document.exitPointerLock?.();
+    this.enterRoam();
+  }
+
+  tryInteract() {
+    if (!this.state.playing || this.mode !== "roam" || !this.store) return;
+    if (this.state.scareActive || this.state.scarePending) return;
+    const station = this.store.nearestStation();
+    if (station) this.enterStation(station.id, true);
+  }
+
+  bindRoamControls() {
+    const stick = this.els.stick;
+    const look = this.els.lookZone;
+    const canvas = this.els.storeCanvas;
+
+    const startStick = (event) => {
+      if (this.mode !== "roam") return;
+      event.preventDefault();
+      this.stickPointer = event.pointerId;
+      stick.setPointerCapture?.(event.pointerId);
+      this.updateStick(event);
+    };
+    stick.addEventListener("pointerdown", startStick);
+    stick.addEventListener("pointermove", (event) => {
+      if (this.stickPointer !== event.pointerId) return;
+      this.updateStick(event);
+    });
+    const endStick = (event) => {
+      if (this.stickPointer !== event.pointerId) return;
+      this.stickPointer = null;
+      this.stickVec = { x: 0, y: 0 };
+      this.els.knob.style.transform = "translate(0px, 0px)";
+    };
+    stick.addEventListener("pointerup", endStick);
+    stick.addEventListener("pointercancel", endStick);
+
+    const startLook = (event) => {
+      if (this.mode !== "roam") return;
+      if (event.target.closest("#interact-btn, #mute-btn, .hud")) return;
+      event.preventDefault();
+      this.lookPointer = event.pointerId;
+      this.lookLast = this.toAppPoint(event.clientX, event.clientY);
+      look.setPointerCapture?.(event.pointerId);
+    };
+    look.addEventListener("pointerdown", startLook);
+    look.addEventListener("pointermove", (event) => {
+      if (this.lookPointer !== event.pointerId || !this.store) return;
+      const point = this.toAppPoint(event.clientX, event.clientY);
+      this.store.look(point.x - this.lookLast.x, point.y - this.lookLast.y);
+      this.lookLast = point;
+    });
+    const endLook = (event) => {
+      if (this.lookPointer !== event.pointerId) return;
+      this.lookPointer = null;
+      this.lookLast = null;
+    };
+    look.addEventListener("pointerup", endLook);
+    look.addEventListener("pointercancel", endLook);
+
+    canvas.addEventListener("pointerdown", (event) => {
+      if (this.mode !== "roam") return;
+      if (document.documentElement.classList.contains("touch-game")) {
+        return;
+      }
+      this.mouseLook = true;
+      this.lookLast = this.toAppPoint(event.clientX, event.clientY);
+      canvas.requestPointerLock?.();
+    });
+    window.addEventListener("pointermove", (event) => {
+      if (this.mode !== "roam" || !this.store) return;
+      if (document.pointerLockElement === canvas) {
+        this.store.look(event.movementX || 0, event.movementY || 0);
+        return;
+      }
+      if (!this.mouseLook || this.lookPointer != null) return;
+      const point = this.toAppPoint(event.clientX, event.clientY);
+      if (!this.lookLast) {
+        this.lookLast = point;
+        return;
+      }
+      this.store.look(point.x - this.lookLast.x, point.y - this.lookLast.y);
+      this.lookLast = point;
+    });
+    window.addEventListener("pointerup", () => {
+      this.mouseLook = false;
+      if (!document.pointerLockElement) this.lookLast = null;
+    });
+  }
+
+  updateStick(event) {
+    const rect = this.localRect(this.els.stick);
+    const point = this.toAppPoint(event.clientX, event.clientY);
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    let dx = point.x - cx;
+    let dy = point.y - cy;
+    const max = rect.width * 0.36;
+    const mag = Math.hypot(dx, dy) || 1;
+    if (mag > max) {
+      dx = (dx / mag) * max;
+      dy = (dy / mag) * max;
+    }
+    this.stickVec = { x: dx / max, y: dy / max };
+    this.els.knob.style.transform = `translate(${dx}px, ${dy}px)`;
+  }
+
+  readMoveAxes() {
+    let strafe = this.stickVec.x;
+    let forward = -this.stickVec.y;
+    if (this.keys.has("a") || this.keys.has("ArrowLeft")) strafe -= 1;
+    if (this.keys.has("d") || this.keys.has("ArrowRight")) strafe += 1;
+    if (this.keys.has("w") || this.keys.has("ArrowUp")) forward += 1;
+    if (this.keys.has("s") || this.keys.has("ArrowDown")) forward -= 1;
+    const pad = navigator.getGamepads?.()[0];
+    if (pad) {
+      const lx = Math.abs(pad.axes[0] || 0) > 0.18 ? pad.axes[0] : 0;
+      const ly = Math.abs(pad.axes[1] || 0) > 0.18 ? pad.axes[1] : 0;
+      strafe += lx;
+      forward -= ly;
+      const rx = Math.abs(pad.axes[2] || 0) > 0.18 ? pad.axes[2] : 0;
+      const ry = Math.abs(pad.axes[3] || 0) > 0.18 ? pad.axes[3] : 0;
+      if (this.store && (rx || ry)) this.store.lookStick(rx, ry, this.frameDt || 0.016);
+      const a = Boolean(pad.buttons[0]?.pressed);
+      const b = Boolean(pad.buttons[1]?.pressed);
+      if (a && !this.gamepadPrev.a) this.tryInteract();
+      if (b && !this.gamepadPrev.b) this.exitStation();
+      this.gamepadPrev = { a, b };
+    }
+    return { strafe, forward };
+  }
+
+  updateRoam(dt) {
+    if (!this.store || this.mode !== "roam" || this.state.screen !== "game") return;
+    if (this.state.scareActive || this.state.scarePending) {
+      this.renderRoam();
+      return;
+    }
+    this.frameDt = dt;
+    const axes = this.readMoveAxes();
+    const traveled = this.store.move(axes.strafe, axes.forward, dt);
+    if (traveled > 0) {
+      this.stepDistance += traveled;
+      if (this.stepDistance > 0.72) {
+        this.stepDistance = 0;
+        this.audio.footstep(Math.hypot(axes.strafe, axes.forward));
+      }
+    }
+    this.store.syncChores({
+      customer: this.state.customer,
+      emptySlots: this.emptySlots().length,
+      messes: this.state.messes.length,
+    });
+    this.store.update(dt);
+    this.applyStoreLighting();
+    this.renderRoam();
+    this.updateRoamUi();
+  }
+
+  applyStoreLighting() {
+    if (!this.store) return;
+    const now = performance.now();
+    let flicker = 0;
+    let dim = 0;
+    if (this.state.scarePending && this.state.scarePlan?.phase === "flicker") {
+      flicker = this.state.scarePlan.blinkOn ? 0.25 + this.state.scarePlan.blinkLevel * 0.5 : 0.12;
+    } else if (now < this.state.dimUntil) dim = 0.55;
+    else if (now < this.state.flickerUntil) flicker = 0.35 + Math.random() * 0.4;
+    this.store.setLighting({ blackout: this.state.blackout, flicker, dim });
+  }
+
+  renderRoam() {
+    if (!this.store || this.mode !== "roam") return;
+    this.store.render();
+  }
+
+  updateRoamUi() {
+    if (this.mode !== "roam" || !this.store) return;
+    const checkout = this.state.customer ? 1 : 0;
+    const stock = this.emptySlots().length;
+    const clean = this.state.messes.length;
+    this.els.choreSummary.innerHTML = `
+      <span class="chore-chip${checkout ? " active" : ""}">Checkout ${checkout}</span>
+      <span class="chore-chip${stock ? " active" : ""}">Stock ${stock}</span>
+      <span class="chore-chip${clean ? " active" : ""}">Clean ${clean}</span>
+    `;
+    const near = this.store.nearestStation();
+    this.els.prompt.classList.toggle("hidden", !near);
+    this.els.interactBtn.classList.toggle("hidden", !near);
+    this.els.prompt.textContent = near ? near.label : "";
+    if (near) this.els.interactBtn.textContent = "Interact";
+
+    const width = this.els.stage.clientWidth || 1;
+    const height = this.els.stage.clientHeight || 1;
+    const markers = [];
+    if (checkout) markers.push({ ...this.store.stationList().find((s) => s.id === "checkout"), text: "CHECKOUT" });
+    if (stock) markers.push({ ...this.store.stationList().find((s) => s.id === "aisle"), text: "STOCK" });
+    if (clean) markers.push({ ...this.store.stationList().find((s) => s.id === "cleanup"), text: "CLEAN" });
+    this.els.markers.innerHTML = markers
+      .map((marker) => {
+        const p = this.store.project(marker.x, 2.35, marker.z, width, height);
+        if (!p.visible) return "";
+        return `<div class="objective-marker" style="left:${p.x}px;top:${p.y}px">${marker.text}</div>`;
+      })
+      .join("");
   }
 
   toAppPoint(clientX, clientY) {
@@ -690,7 +983,7 @@ export class NightShiftGame {
   }
 
   syncStockDock() {
-    const dock = this.state.station === "aisle" && isShortGame() && this.state.screen === "game";
+    const dock = this.mode === "station" && this.state.station === "aisle" && isShortGame() && this.state.screen === "game";
     this.els.stage.classList.toggle("stocking-dock", dock);
     document.documentElement.classList.toggle("stocking-compact", dock);
     const hud = document.querySelector(".hud");
@@ -722,14 +1015,20 @@ export class NightShiftGame {
   layout() {
     applyGameOrientation();
     this.syncStockDock();
-    if (this.state.screen === "game") this.renderStation();
+    if (this.store) {
+      const width = this.els.stage.clientWidth || 1;
+      const height = this.els.stage.clientHeight || 1;
+      this.store.resize(width, height);
+    }
+    if (this.state.screen === "game" && this.mode === "station") this.renderStation();
+    if (this.state.screen === "game" && this.mode === "roam") this.renderRoam();
     this.resizeCanvas();
   }
 
   resizeCanvas() {
     const canvas = this.els.canvas;
-    const width = this.els.scene.clientWidth || 1;
-    const height = this.els.scene.clientHeight || 1;
+    const width = (this.mode === "station" ? this.els.scene.clientWidth : this.els.stage.clientWidth) || 1;
+    const height = (this.mode === "station" ? this.els.scene.clientHeight : this.els.stage.clientHeight) || 1;
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     canvas.width = Math.max(1, Math.floor(width * dpr));
     canvas.height = Math.max(1, Math.floor(height * dpr));
@@ -740,6 +1039,15 @@ export class NightShiftGame {
   }
 
   renderStation() {
+    if (this.mode !== "station") {
+      this.updateHud();
+      this.store?.syncChores({
+        customer: this.state.customer,
+        emptySlots: this.emptySlots().length,
+        messes: this.state.messes.length,
+      });
+      return;
+    }
     this.syncStockDock();
     this.els.layer.innerHTML = "";
     this.els.work.innerHTML = "";
@@ -999,6 +1307,7 @@ export class NightShiftGame {
 
   onPointerDown(event) {
     if (!this.state.playing || this.state.scareActive || this.state.scarePending) return;
+    if (this.mode !== "station") return;
     const target = event.target.closest("[data-role]");
     if (!target) {
       if (this.state.station === "cleanup") this.beginScrub(event);
@@ -1036,7 +1345,7 @@ export class NightShiftGame {
       this.drag.ghost.style.top = `${local.y}px`;
     }
     if (this.scrubbing) this.scrubAt({ clientX: local.x, clientY: local.y, local: true });
-    if (this.state.station === "cleanup" && this.mopEl) {
+    if (this.mode === "station" && this.state.station === "cleanup" && this.mopEl) {
       this.placeMop(local.x, local.y, this.scrubbing);
     }
   }
@@ -1205,7 +1514,10 @@ export class NightShiftGame {
   drawFx() {
     const canvas = this.els.canvas;
     const ctx = canvas.getContext("2d");
-    const rect = { width: this.els.scene.clientWidth || 1, height: this.els.scene.clientHeight || 1 };
+    const rect = {
+      width: (this.mode === "station" ? this.els.scene.clientWidth : this.els.stage.clientWidth) || 1,
+      height: (this.mode === "station" ? this.els.scene.clientHeight : this.els.stage.clientHeight) || 1,
+    };
     ctx.clearRect(0, 0, rect.width, rect.height);
     if (this.state.station === "checkout") {
       ctx.strokeStyle = "rgba(190, 220, 240, 0.18)";
@@ -1352,26 +1664,39 @@ export class NightShiftGame {
     this.els.veil.style.opacity = "0";
     this.els.banner.hidden = true;
     this.hideMop();
-    this.els.scareImg.src = SCARE_FOR[s.station];
+    const scareStation = this.mode === "roam" ? this.nearestScareStation() : s.station;
+    this.els.scareImg.src = SCARE_FOR[scareStation] || SCARE_FOR.aisle;
     this.els.scareImg.style.objectFit = "cover";
     this.els.scareImg.style.objectPosition = "center 42%";
     this.els.scare.hidden = false;
     this.els.scare.classList.add("active");
     this.els.scene.classList.add("shaking");
+    this.els.storeCanvas.classList.add("shaking");
     this.audio.scareStinger();
     const hold = rand(980, 1380);
-    window.setTimeout(() => {
+    const token = ++this.scareToken;
+    window.clearTimeout(this.scareEndTimer);
+    this.scareEndTimer = window.setTimeout(() => {
+      if (token !== this.scareToken) return;
       if (this.state.scareHold) return;
       this.endScare();
     }, hold);
   }
 
+  clearScareTimer() {
+    this.scareToken += 1;
+    window.clearTimeout(this.scareEndTimer);
+    this.scareEndTimer = 0;
+  }
+
   endScare() {
     const s = this.state;
+    this.clearScareTimer();
     this.els.scare.classList.remove("active");
     this.els.scare.hidden = true;
     this.els.scene.classList.remove("shaking");
-    this.els.banner.hidden = false;
+    this.els.storeCanvas.classList.remove("shaking");
+    this.els.banner.hidden = this.mode !== "station";
     s.scareActive = false;
     s.scarePending = false;
     s.scarePlan = null;
@@ -1381,7 +1706,25 @@ export class NightShiftGame {
     this.audio.heartbeat(2.4);
     this.doFlicker();
     this.scheduleNextScare();
-    this.renderStation();
+    if (this.mode === "station") this.renderStation();
+    else {
+      this.applyStoreLighting();
+      this.renderRoam();
+    }
+  }
+
+  nearestScareStation() {
+    if (!this.store) return "aisle";
+    let best = "aisle";
+    let bestD = Infinity;
+    for (const station of this.store.stationList()) {
+      const d = Math.hypot(this.store.pose.x - station.x, this.store.pose.z - station.z);
+      if (d < bestD) {
+        bestD = d;
+        best = station.id;
+      }
+    }
+    return best;
   }
 
   hideMop() {
@@ -1448,6 +1791,8 @@ export class NightShiftGame {
     this.state.screen = "end";
     cancelAnimationFrame(this.raf);
     this.els.game.classList.add("hidden");
+    document.documentElement.classList.remove("roaming", "station-mode");
+    if (document.pointerLockElement) document.exitPointerLock?.();
     this.els.end.classList.remove("hidden");
     document.getElementById("end-pay").textContent = money(this.state.pay);
     document.getElementById("end-rating").textContent = String(Math.round(this.state.rating));
@@ -1469,7 +1814,49 @@ export class NightShiftGame {
         pending: this.pendingCount(),
         assets: { ...ASSETS },
       }),
-      switchStation: (station) => this.switchStation(station, false),
+      switchStation: (station) => this.enterStation(station, false),
+      enterRoam: () => this.enterRoam(),
+      exitStation: () => this.exitStation(),
+      tryInteract: () => this.tryInteract(),
+      roamState: () => ({
+        mode: this.mode,
+        pose: this.store?.getPose() || null,
+        near: this.store?.nearestStation() || null,
+        canvas: this.store?.sampleCanvas() || null,
+      }),
+      setPose: (pose) => {
+        this.store?.setPose(pose);
+        this.savedPose = this.store?.getPose() || null;
+        this.renderRoam();
+      },
+      walkToward: (stationId, steps = 360) => {
+        const station = this.store?.stationList().find((entry) => entry.id === stationId);
+        if (!station || !this.store) return null;
+        const goals = [...(station.path || []), [station.x, station.z]];
+        let goalIndex = 0;
+        for (let i = 0; i < steps && goalIndex < goals.length; i += 1) {
+          const pose = this.store.getPose();
+          const [gx, gz] = goals[goalIndex];
+          const dx = gx - pose.x;
+          const dz = gz - pose.z;
+          const dist = Math.hypot(dx, dz);
+          if (dist < 0.22) {
+            goalIndex += 1;
+            continue;
+          }
+          this.store.setPose({
+            ...pose,
+            yaw: Math.atan2(dx, -dz),
+            pitch: -0.04,
+          });
+          this.store.move(0, 1, 0.05);
+        }
+        this.store.faceStation(stationId);
+        this.savedPose = this.store.getPose();
+        this.renderRoam();
+        this.updateRoamUi();
+        return { pose: this.store.getPose(), near: this.store.nearestStation() };
+      },
       forceScare: () => this.revealCreature(),
       holdScare: () => {
         this.revealCreature();
@@ -1487,6 +1874,8 @@ export class NightShiftGame {
         };
         this.audio.setTension("flicker");
         this.hideMop();
+        this.applyStoreLighting();
+        this.renderRoam();
         this.drawFx();
       },
       holdBlackout: () => {
@@ -1496,9 +1885,12 @@ export class NightShiftGame {
         this.els.banner.hidden = true;
         this.audio.setTension("blackout");
         this.hideMop();
+        this.applyStoreLighting();
+        this.renderRoam();
         this.drawFx();
       },
       releaseHold: () => {
+        this.clearScareTimer();
         this.state.scareHold = false;
         this.state.scarePending = false;
         this.state.scarePlan = null;
@@ -1506,9 +1898,13 @@ export class NightShiftGame {
         this.state.scareActive = false;
         this.els.scare.hidden = true;
         this.els.scare.classList.remove("active");
-        this.els.banner.hidden = false;
+        this.els.banner.hidden = this.mode !== "station";
         this.audio.setTension("calm");
-        this.renderStation();
+        if (this.mode === "station") this.renderStation();
+        else {
+          this.applyStoreLighting();
+          this.renderRoam();
+        }
       },
       showFoodLineup: () => {
         this.state.customer = {
@@ -1522,17 +1918,17 @@ export class NightShiftGame {
           scannedTotal: 0,
           total: PRODUCTS.reduce((sum, product) => sum + product.price, 0),
         };
-        this.switchStation("checkout", false);
+        this.enterStation("checkout", false);
       },
       showStockLineup: () => {
         this.state.crate = ["blue", "yellow", "red", "green"].map((color, index) => ({
           uid: `stock-${index}`,
           color,
         }));
-        this.switchStation("aisle", false);
+        this.enterStation("aisle", false);
       },
       previewScrub: () => {
-        this.switchStation("cleanup", false);
+        this.enterStation("cleanup", false);
         const mess = this.state.messes[0];
         if (!mess) return;
         mess.progress = 0.45;

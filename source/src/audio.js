@@ -334,6 +334,38 @@ export class StoreAudio {
     osc.frequency.exponentialRampToValueAtTime(70, this.now() + 0.12);
   }
 
+  footstep(speed = 1) {
+    if (!this.unlocked) return;
+    const t = this.now();
+    const noise = this.ctx.createBufferSource();
+    noise.buffer = this.noiseBuffer(0.08);
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.value = 420 + Math.random() * 180;
+    const gain = this.ctx.createGain();
+    const peak = 0.07 + Math.min(0.06, speed * 0.02);
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(peak, t + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+    noise.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.master);
+    noise.start(t);
+    noise.stop(t + 0.1);
+    const thump = this.ctx.createOscillator();
+    thump.type = "sine";
+    thump.frequency.setValueAtTime(78 + Math.random() * 10, t);
+    thump.frequency.exponentialRampToValueAtTime(42, t + 0.07);
+    const thumpGain = this.ctx.createGain();
+    thumpGain.gain.setValueAtTime(0.0001, t);
+    thumpGain.gain.exponentialRampToValueAtTime(0.05, t + 0.006);
+    thumpGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.08);
+    thump.connect(thumpGain);
+    thumpGain.connect(this.master);
+    thump.start(t);
+    thump.stop(t + 0.09);
+  }
+
   mopSquish() {
     if (!this.unlocked) return;
     const noise = this.ctx.createBufferSource();

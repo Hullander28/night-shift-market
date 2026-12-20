@@ -185,8 +185,12 @@ h1 {
 .game-screen {
   position: relative;
   display: grid;
-  grid-template-rows: calc(var(--hud-h) + var(--safe-top)) 1fr calc(var(--nav-h) + var(--safe-bottom));
+  grid-template-rows: calc(var(--hud-h) + var(--safe-top)) 1fr;
   background: #07080a;
+}
+
+html.station-mode .game-screen {
+  grid-template-rows: calc(var(--hud-h) + var(--safe-top)) 1fr calc(var(--nav-h) + var(--safe-bottom));
 }
 
 .hud {
@@ -349,29 +353,188 @@ h1 {
 .work-chip.box-blue { background: #2d4f86; }
 .work-chip.box-green { background: #2f6a32; }
 
-.station-nav {
+.station-bar {
   position: relative;
   z-index: 12;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-  padding: 8px 10px calc(8px + var(--safe-bottom));
+  place-items: center;
+  padding: 6px 10px calc(6px + var(--safe-bottom));
   background: #101418;
   border-top: 1px solid var(--line);
 }
 
-.station-btn {
-  position: relative;
-  min-height: 44px;
-  background: #1a2128;
-  color: var(--text);
-  border: 1px solid var(--line);
+.back-to-store {
+  min-width: min(280px, 100%);
+  min-height: 40px;
+  padding: 0 16px;
+  background: #243226;
+  color: var(--green);
+  border: 1px solid var(--green-dim);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
-.station-btn.active {
-  background: #243226;
-  border-color: var(--green-dim);
+.store-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+}
+
+.roam-ui {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  pointer-events: none;
+}
+
+.chore-summary {
+  position: absolute;
+  left: 10px;
+  top: 8px;
+  display: flex;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.chore-chip {
+  padding: 4px 8px;
+  background: rgba(8, 10, 12, 0.78);
+  border: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.chore-chip.active {
+  color: var(--amber);
+  border-color: rgba(255, 204, 102, 0.45);
+}
+
+.objective-markers {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.objective-marker {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  padding: 3px 7px;
+  background: rgba(8, 10, 12, 0.78);
+  border: 1px solid rgba(255, 204, 102, 0.55);
+  color: #ffe7a8;
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+
+.interact-prompt {
+  position: absolute;
+  left: 50%;
+  bottom: 18%;
+  transform: translateX(-50%);
+  padding: 8px 12px;
+  background: rgba(8, 10, 12, 0.86);
+  border: 1px solid var(--green-dim);
   color: var(--green);
+  font-size: 0.92rem;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.move-stick {
+  position: absolute;
+  left: 18px;
+  bottom: 18px;
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  border: 1px solid rgba(238, 242, 234, 0.28);
+  background: rgba(8, 10, 12, 0.38);
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.move-knob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 46px;
+  height: 46px;
+  margin: -23px 0 0 -23px;
+  border-radius: 50%;
+  background: rgba(157, 255, 106, 0.82);
+}
+
+.look-zone {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 52%;
+  height: 100%;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.interact-btn {
+  position: absolute;
+  right: 18px;
+  bottom: 22px;
+  min-width: 108px;
+  min-height: 48px;
+  padding: 0 14px;
+  background: #243226;
+  color: var(--green);
+  border: 1px solid var(--green-dim);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  pointer-events: auto;
+  z-index: 2;
+  display: none;
+}
+
+.roam-hint {
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  transform: translateX(-50%);
+  margin: 0;
+  color: rgba(238, 242, 234, 0.72);
+  font-size: 0.74rem;
+  pointer-events: none;
+}
+
+html.touch-game .roam-hint {
+  display: none;
+}
+
+html:not(.touch-game) .move-stick,
+html:not(.touch-game) .look-zone {
+  display: none;
+}
+
+html.touch-game .interact-btn {
+  display: block;
+}
+
+html.touch-game .interact-btn.hidden {
+  display: none;
+}
+
+html.station-mode .roam-ui,
+html.station-mode .store-canvas {
+  display: none;
+}
+
+html.roaming #scene {
+  display: none;
 }
 
 .badge {
@@ -412,7 +575,8 @@ h1 {
   animation: scareStrobe 1.05s steps(2, end) both;
 }
 
-.scene.shaking {
+.scene.shaking,
+.store-canvas.shaking {
   animation: camShake 0.45s linear;
 }
 
@@ -861,13 +1025,36 @@ html.short-game.stocking-compact .hud .station-banner {
   pointer-events: none;
 }
 
-html.short-game.stocking-compact .station-nav {
-  gap: 6px;
-  padding: 3px 8px calc(3px + var(--safe-bottom));
+html.short-game .station-bar {
+  padding: 4px 8px calc(4px + var(--safe-bottom));
 }
 
-html.short-game.stocking-compact .station-btn {
-  min-height: 24px;
+html.short-game .back-to-store {
+  min-height: 28px;
+  font-size: 0.78rem;
+}
+
+html.short-game .move-stick {
+  width: 96px;
+  height: 96px;
+  left: 12px;
+  bottom: 12px;
+}
+
+html.short-game .interact-btn {
+  right: 12px;
+  bottom: 14px;
+  min-height: 42px;
+}
+
+html.short-game .chore-chip {
+  font-size: 0.64rem;
+  padding: 3px 6px;
+}
+
+html.short-game .interact-prompt {
+  bottom: 22%;
+  font-size: 0.78rem;
 }
 
 html.short-game.stocking-compact .stage.stocking-dock .scene {

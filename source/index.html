@@ -76,30 +76,31 @@
         </header>
 
         <div id="stage" class="stage">
-          <div id="scene" class="scene">
+          <canvas id="store-canvas" class="store-canvas"></canvas>
+          <div id="roam-ui" class="roam-ui">
+            <div id="chore-summary" class="chore-summary" aria-live="polite"></div>
+            <div id="objective-markers" class="objective-markers"></div>
+            <div id="interact-prompt" class="interact-prompt hidden"></div>
+            <div id="move-stick" class="move-stick" aria-hidden="true">
+              <div id="move-knob" class="move-knob"></div>
+            </div>
+            <div id="look-zone" class="look-zone" aria-hidden="true"></div>
+            <button id="interact-btn" class="interact-btn hidden" type="button">Interact</button>
+            <p id="roam-hint" class="roam-hint">WASD move · drag to look · E interact</p>
+          </div>
+          <div id="scene" class="scene hidden">
             <img id="scene-bg" class="scene-bg" alt="" draggable="false" />
             <div id="scene-layer" class="scene-layer"></div>
-            <canvas id="fx-canvas" class="fx-canvas"></canvas>
-            <div id="light-veil" class="light-veil" aria-hidden="true"></div>
             <div id="station-banner" class="station-banner"></div>
           </div>
+          <canvas id="fx-canvas" class="fx-canvas"></canvas>
+          <div id="light-veil" class="light-veil" aria-hidden="true"></div>
           <div id="work-panel" class="work-panel"></div>
         </div>
 
-        <nav class="station-nav" aria-label="Stations">
-          <button class="station-btn active" data-station="checkout" type="button">
-            Checkout
-            <span class="badge" data-badge="checkout" hidden>0</span>
-          </button>
-          <button class="station-btn" data-station="aisle" type="button">
-            Stock
-            <span class="badge" data-badge="aisle" hidden>0</span>
-          </button>
-          <button class="station-btn" data-station="cleanup" type="button">
-            Clean
-            <span class="badge" data-badge="cleanup" hidden>0</span>
-          </button>
-        </nav>
+        <div id="station-bar" class="station-bar hidden">
+          <button id="back-to-store" class="back-to-store" type="button">Back to Store</button>
+        </div>
         <div id="scare-overlay" class="scare-overlay" hidden>
           <img id="scare-img" alt="" draggable="false" />
           <div class="scare-flash"></div>
